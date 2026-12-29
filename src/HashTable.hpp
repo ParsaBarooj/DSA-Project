@@ -13,14 +13,23 @@ public:
     HashTable(const HashTable&) = delete;
     HashTable& operator=(const HashTable&) = delete;
 
-    void insert(Node* node); 
+    void insert(Node* node);
     Node* find(int number) const;
 
 private:
-    int hash(int number) const;
+    struct Bucket {
+        int index;
+        DynamicList<Node*> nodes;
+        Bucket* next;
 
-    // TODO: storage and collision handling.
-    // Raw arrays are allowed here; STL containers are not.
+        Bucket(int index, Bucket* next) : index(index), next(next) {}
+    };
+
+    static constexpr int kBucketCount = 127;
+    Bucket* buckets_ = nullptr;
+
+    int hash(int number) const;
+    Bucket* findBucket(int index) const;
 };
 
 #endif
