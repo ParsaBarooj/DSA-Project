@@ -21,7 +21,8 @@ public:
     bool isEmpty() const;
     Item* head() const;
     void clear();
-
+    template <typename Pred>
+    bool removeFirstIf(Pred pred);
 private:
     Item* head_ = nullptr;
     Item* tail_ = nullptr;
@@ -73,5 +74,35 @@ void DynamicList<T>::clear() {
     tail_ = nullptr;
     size_ = 0;
 }
+template <typename T>
+template <typename Pred>
+bool DynamicList<T>::removeFirstIf(Pred pred) {
+    Item* previous = nullptr;
+    Item* current = head_;
+
+    while (current != nullptr && !pred(current->value)) {
+        previous = current;
+        current = current->next;
+    }
+
+    if (current == nullptr) {
+        return false;
+    }
+
+    if (previous == nullptr) {
+        head_ = current->next;
+    } else {
+        previous->next = current->next;
+    }
+
+    if (current == tail_) {
+        tail_ = previous;
+    }
+
+    delete current;
+    --size_;
+    return true;
+}
+
 
 #endif
