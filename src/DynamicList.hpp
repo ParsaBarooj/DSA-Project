@@ -19,14 +19,8 @@ public:
     void pushBack(const T& value);
     int size() const;
     bool isEmpty() const;
-    Item* head() const; 
+    Item* head() const;
     void clear();
-
-    // TODO: add any extra operations you need, for example:
-    //   void pushFront(const T& value);
-    //   void popFront();
-    //   template <typename Pred> bool removeFirstIf(Pred pred);
-    // Removal must keep head_, tail_ and size_ correct.
 
 private:
     Item* head_ = nullptr;
@@ -36,35 +30,48 @@ private:
 
 template <typename T>
 DynamicList<T>::~DynamicList() {
-    // TODO
+    clear();
 }
 
 template <typename T>
-void DynamicList<T>::pushBack(const T& /*value*/) {
-    // TODO
+void DynamicList<T>::pushBack(const T& value) {
+    Item* item = new Item{value, nullptr};
+
+    if (tail_ == nullptr) {
+        head_ = item;
+    } else {
+        tail_->next = item;
+    }
+
+    tail_ = item;
+    ++size_;
 }
 
 template <typename T>
 int DynamicList<T>::size() const {
-    // TODO
-    return 0;
+    return size_;
 }
 
 template <typename T>
 bool DynamicList<T>::isEmpty() const {
-    // TODO
-    return true;
+    return size_ == 0;
 }
 
 template <typename T>
 typename DynamicList<T>::Item* DynamicList<T>::head() const {
-    // TODO
-    return nullptr;
+    return head_;
 }
 
 template <typename T>
 void DynamicList<T>::clear() {
-    // TODO
+    while (head_ != nullptr) {
+        Item* item = head_;
+        head_ = item->next;
+        delete item;
+    }
+
+    tail_ = nullptr;
+    size_ = 0;
 }
 
 #endif
