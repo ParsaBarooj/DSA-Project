@@ -1,15 +1,53 @@
 #include "Graph.hpp"
 #include <iostream>
 
-bool Graph::addNode(int /*number*/) {
-    // TODO: first node becomes start_; reject duplicates.
-    return false;
+bool Graph::addNode(int number) {
+    if (hasNode(number)) {
+        return false;
+    }
+
+    Node* node = new Node(number);
+    nodes_.insert(node);
+
+    if (start_ == nullptr) {
+        start_ = node;
+    }
+
+    return true;
 }
 
-bool Graph::addEdge(int /*a*/, int /*b*/, int /*cost*/) {
-    // TODO: validate input; store in both directions.
-    return false;
+
+bool Graph::addEdge(int a, int b, int cost) {
+    if (a == b || cost < 0) {
+        return false;
+    }
+
+    Node* first = nodes_.find(a);
+    Node* second = nodes_.find(b);
+    if (first == nullptr || second == nullptr) {
+        return false;
+    }
+
+    for (auto* item = first->edges.head(); item != nullptr; item = item->next) {
+        if (item->value.target == second) {
+            return false;
+        }
+    }
+
+    first->edges.pushBack(Edge{second, cost, false});
+    try {
+        second->edges.pushBack(Edge{first, cost, false});
+    } catch (...) {
+        first->edges.removeFirstIf([second](const Edge& edge) {
+            return edge.target == second;
+        });
+        throw;
+    }
+
+    invalidateDijkstraCache();
+    return true;
 }
+
 
 bool Graph::updateEdge(int /*a*/, int /*b*/, int /*cost*/) {
     // TODO: keep open/closed state; invalidate cache on real change.
@@ -26,14 +64,35 @@ bool Graph::openEdge(int /*a*/, int /*b*/) {
     return false;
 }
 
-bool Graph::hasNode(int /*number*/) const {
-    // TODO
-    return false;
+bool Graph::hasNode(int number) const {
+    return nodes_.find(number) != nullptr;
 }
 
 void Graph::printDfsOrder() {
-    // TODO: space-separated, one line; open edges only; independent runs.
+    struct VisitOrder {
+        DynamicList<Node*> nodes;
+
+        ~VisitOrder() {
+            for (auto* item = nodes.head(); item != nullptr; item = item->next) {
+                item->value->visited = false;
+            }
+        }
+    } visits;
+
+    if (start_ != nullptr) {
+        dfs(start_, visits.nodes);
+    }
+
+    for (auto* item = visits.nodes.head(); item != nullptr; item = item->next) {
+        if (item != visits.nodes.head()) {
+            std::cout << ' ';
+        }
+        std::cout << item->value->number;
+    }
+
+    std::cout << '\n';
 }
+
 
 void Graph::printFairMeetingNodes(const DynamicList<int>& /*participants*/) {
     // TODO: skip cafes unreachable for anyone; print all best cafes
@@ -54,6 +113,14 @@ void Graph::invalidateDijkstraCache() {
     // TODO: bump graphVersion_; stale caches are detected lazily.
 }
 
-void Graph::dfs(Node* /*node*/) {
-    // TODO: skip closed edges; reset visited afterwards.
+void Graph::dfs(Node* node, DynamicList<Node*>& order) {
+    order.pushBack(node);
+    node->visited = true;
+
+    for (auto* item = node->edges.head(); item != nullptr; item = item->next) {
+        const Edge& edge = item->value;
+        if (!edge.closed && !edge.target->visited) {
+            dfs(edge.target, order);
+        }
+    }
 }

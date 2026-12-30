@@ -30,7 +30,7 @@ private:
 
     static constexpr double kScoreTolerance = 1e-9;
 
-    void dfs(Node* node);
+    void dfs(Node* node, DynamicList<Node*>& order);
     void invalidateDijkstraCache();
 
 // TODO: private helpers (visited reset, distance computation).
