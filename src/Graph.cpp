@@ -1,5 +1,7 @@
 #include "Graph.hpp"
 #include <iostream>
+#include <cmath>
+#include <utility>
 
 bool Graph::addNode(int number) {
     if (hasNode(number)) {
@@ -94,19 +96,115 @@ void Graph::printDfsOrder() {
 }
 
 
-void Graph::printFairMeetingNodes(const DynamicList<int>& /*participants*/) {
-    // TODO: skip cafes unreachable for anyone; print all best cafes
-    // in ascending order (ties within kScoreTolerance), else "None".
-    // Use cached distances when the version matches.
+void Graph::printFairMeetingNodes(const DynamicList<int>& participants) {
+    if (participants.isEmpty()) {
+        std::cout << "None\n";
+        return;
+    }
+
+    DynamicList<Node*> origins;
+    for (auto* item = participants.head(); item != nullptr; item = item->next) {
+        Node* origin = nodes_.find(item->value);
+        if (origin == nullptr) {
+            std::cout << "None\n";
+            return;
+        }
+
+        computeShortestDistances(*origin, origin->dijkstraResults);
+        origins.pushBack(origin);
+    }
+
+    const auto distanceTo = [](const Node& origin, int destination) {
+        for (auto* item = origin.dijkstraResults.head(); item != nullptr; item = item->next) {
+            if (item->value.destination == destination) {
+                return item->value.distance;
+            }
+        }
+        return -1;
+    };
+
+    struct MeetingScore {
+        int number;
+        double score;
+    };
+
+    DynamicList<MeetingScore> scores;
+    double bestScore = 0.0;
+    const double count = participants.size();
+    const double pairCount = count * (count - 1.0) / 2.0;
+
+    const Node* firstOrigin = origins.head()->value;
+    for (auto* item = firstOrigin->dijkstraResults.head(); item != nullptr; item = item->next) {
+        const int number = item->value.destination;
+        DynamicList<int> distances;
+        double totalDistance = 0.0;
+        double totalDifference = 0.0;
+
+        for (auto* origin = origins.head(); origin != nullptr; origin = origin->next) {
+            const int distance = distanceTo(*origin->value, number);
+            if (distance < 0) {
+                break;
+            }
+
+            for (auto* earlier = distances.head(); earlier != nullptr; earlier = earlier->next) {
+                totalDifference += std::abs(distance - earlier->value);
+            }
+
+            distances.pushBack(distance);
+            totalDistance += distance;
+        }
+
+        if (distances.size() != participants.size()) {
+            continue;
+        }
+
+        const double fair = pairCount > 0.0 ? totalDifference / pairCount : 0.0;
+        const double average = totalDistance / count;
+        const double score = alpha_ * fair + (1.0 - alpha_) * average;
+        if (scores.isEmpty() || score < bestScore) {
+            bestScore = score;
+        }
+        scores.pushBack(MeetingScore{number, score});
+    }
+
+    DynamicList<int> winners;
+    for (auto* item = scores.head(); item != nullptr; item = item->next) {
+        if (item->value.score - bestScore <= kScoreTolerance) {
+            winners.pushBack(item->value.number);
+        }
+    }
+
+    if (winners.isEmpty()) {
+        std::cout << "None\n";
+        return;
+    }
+
+    for (auto* first = winners.head(); first != nullptr; first = first->next) {
+        for (auto* item = first->next; item != nullptr; item = item->next) {
+            if (item->value < first->value) {
+                std::swap(first->value, item->value);
+            }
+        }
+
+        if (first != winners.head()) {
+            std::cout << ' ';
+        }
+        std::cout << first->value;
+    }
+    std::cout << '\n';
 }
 
 void Graph::setFairMode() {
-    // TODO
+    alpha_ = 1.0;
 }
 
-bool Graph::setWeightedMode(double /*alpha*/) {
-    // TODO: alpha must be in [0, 1].
-    return false;
+bool Graph::setWeightedMode(double alpha) {
+    if (!(alpha >= 0.0 && alpha <= 1.0)) {
+        return false;
+    }
+
+    alpha_ = alpha;
+    return true;
 }
 
 void Graph::invalidateDijkstraCache() {
