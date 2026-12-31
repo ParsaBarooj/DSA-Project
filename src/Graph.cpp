@@ -110,7 +110,11 @@ void Graph::printFairMeetingNodes(const DynamicList<int>& participants) {
             return;
         }
 
-        computeShortestDistances(*origin, origin->dijkstraResults);
+        // computeShortestDistances(*origin, origin->dijkstraResults);
+        if (origin->dijkstraCacheVersion != graphVersion_) {
+            computeShortestDistances(*origin, origin->dijkstraResults);
+            origin->dijkstraCacheVersion = graphVersion_;
+        }
         origins.pushBack(origin);
     }
 
@@ -208,7 +212,7 @@ bool Graph::setWeightedMode(double alpha) {
 }
 
 void Graph::invalidateDijkstraCache() {
-    // TODO: bump graphVersion_; stale caches are detected lazily.
+    ++graphVersion_;
 }
 
 void Graph::dfs(Node* node, DynamicList<Node*>& order) {
