@@ -31,6 +31,7 @@ private:
     static constexpr double kScoreTolerance = 1e-9;
 
     void dfs(Node* node, DynamicList<Node*>& order);
+    void computeShortestDistances(Node& source, DynamicList<DijkstraResult>& results);
     void invalidateDijkstraCache();
 
 // TODO: private helpers (visited reset, distance computation).

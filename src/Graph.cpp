@@ -124,3 +124,60 @@ void Graph::dfs(Node* node, DynamicList<Node*>& order) {
         }
     }
 }
+
+void Graph::computeShortestDistances(Node& source, DynamicList<DijkstraResult>& results) {
+    struct Candidate {
+        Node* node;
+        int distance;
+        bool settled;
+    };
+
+    DynamicList<Candidate> candidates;
+    candidates.pushBack(Candidate{&source, 0, false});
+
+    for (;;) {
+        Candidate* closest = nullptr;
+        for (auto* item = candidates.head(); item != nullptr; item = item->next) {
+            Candidate& candidate = item->value;
+            if (!candidate.settled &&
+                (closest == nullptr || candidate.distance < closest->distance)) {
+                closest = &candidate;
+            }
+        }
+
+        if (closest == nullptr) {
+            break;
+        }
+
+        closest->settled = true;
+        for (auto* item = closest->node->edges.head(); item != nullptr; item = item->next) {
+            const Edge& edge = item->value;
+            if (edge.closed) {
+                continue;
+            }
+
+            const int distance = closest->distance + edge.cost;
+            auto* record = candidates.head();
+            while (record != nullptr && record->value.node != edge.target) {
+                record = record->next;
+            }
+
+            if (record == nullptr) {
+                candidates.pushBack(Candidate{edge.target, distance, false});
+            } else if (distance < record->value.distance) {
+                record->value.distance = distance;
+            }
+        }
+    }
+
+    results.clear();
+    try {
+        for (auto* item = candidates.head(); item != nullptr; item = item->next) {
+            const Candidate& candidate = item->value;
+            results.pushBack(DijkstraResult{candidate.node->number, candidate.distance});
+        }
+    } catch (...) {
+        results.clear();
+        throw;
+    }
+}
