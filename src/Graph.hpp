@@ -11,7 +11,7 @@ public:
     bool updateEdge(int a, int b, int cost);
     bool closeEdge(int a, int b);
     bool openEdge(int a, int b);
-    // TODO: declare removeEdge.
+    bool removeEdge(int a, int b);
 
     bool hasNode(int number) const;
 
@@ -34,7 +34,8 @@ private:
     void computeShortestDistances(Node& source, DynamicList<DijkstraResult>& results);
     void invalidateDijkstraCache();
 
-// TODO: private helpers (visited reset, distance computation).
+    static Edge* findEdge(Node* from, const Node* to);
+    bool setEdgeClosed(int a, int b, bool closed);
 };
 
 #endif

@@ -30,10 +30,8 @@ bool Graph::addEdge(int a, int b, int cost) {
         return false;
     }
 
-    for (auto* item = first->edges.head(); item != nullptr; item = item->next) {
-        if (item->value.target == second) {
-            return false;
-        }
+    if (findEdge(first, second) != nullptr) {
+        return false;
     }
 
     first->edges.pushBack(Edge{second, cost, false});
@@ -51,21 +49,52 @@ bool Graph::addEdge(int a, int b, int cost) {
 }
 
 
-bool Graph::updateEdge(int /*a*/, int /*b*/, int /*cost*/) {
-    // TODO: keep open/closed state; invalidate cache on real change.
-    return false;
+bool Graph::updateEdge(int a, int b, int cost) {
+    if (cost < 0) {
+        return false;
+    }
+
+    Node* first = nodes_.find(a);
+    Node* second = nodes_.find(b);
+    Edge* forward = findEdge(first, second);
+    Edge* backward = findEdge(second, first);
+    if (forward == nullptr || backward == nullptr) {
+        return false;
+    }
+
+    if (forward->cost != cost || backward->cost != cost) {
+        forward->cost = cost;
+        backward->cost = cost;
+        invalidateDijkstraCache();
+    }
+
+    return true;
 }
 
-bool Graph::closeEdge(int /*a*/, int /*b*/) {
-    // TODO: keep cost; invalidate cache on real change.
-    return false;
+bool Graph::closeEdge(int a, int b) {
+    return setEdgeClosed(a, b, true);
 }
 
-bool Graph::openEdge(int /*a*/, int /*b*/) {
-    // TODO: keep cost; invalidate cache on real change.
-    return false;
+bool Graph::openEdge(int a, int b) {
+    return setEdgeClosed(a, b, false);
 }
 
+bool Graph::removeEdge(int a, int b) {
+    Node* first = nodes_.find(a);
+    Node* second = nodes_.find(b);
+    if (findEdge(first, second) == nullptr || findEdge(second, first) == nullptr) {
+        return false;
+    }
+
+    first->edges.removeFirstIf([second](const Edge& edge) {
+        return edge.target == second;
+    });
+    second->edges.removeFirstIf([first](const Edge& edge) {
+        return edge.target == first;
+    });
+    invalidateDijkstraCache();
+    return true;
+}
 bool Graph::hasNode(int number) const {
     return nodes_.find(number) != nullptr;
 }
@@ -282,4 +311,36 @@ void Graph::computeShortestDistances(Node& source, DynamicList<DijkstraResult>& 
         results.clear();
         throw;
     }
+}
+
+Edge* Graph::findEdge(Node* from, const Node* to) {
+    if (from == nullptr || to == nullptr) {
+        return nullptr;
+    }
+
+    for (auto* item = from->edges.head(); item != nullptr; item = item->next) {
+        if (item->value.target == to) {
+            return &item->value;
+        }
+    }
+
+    return nullptr;
+}
+
+bool Graph::setEdgeClosed(int a, int b, bool closed) {
+    Node* first = nodes_.find(a);
+    Node* second = nodes_.find(b);
+    Edge* forward = findEdge(first, second);
+    Edge* backward = findEdge(second, first);
+    if (forward == nullptr || backward == nullptr) {
+        return false;
+    }
+
+    if (forward->closed != closed || backward->closed != closed) {
+        forward->closed = closed;
+        backward->closed = closed;
+        invalidateDijkstraCache();
+    }
+
+    return true;
 }
